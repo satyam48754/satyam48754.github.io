@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VISUALIZE | High-Fidelity Digital Curation</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          primary: "#aaffdc",
+          "primary-dim": "#00edb4",
+          "primary-container": "#00fdc1",
+          "on-primary": "#00654b",
+          secondary: "#e2e2e5",
+          tertiary: "#669dff",
+          surface: "#0c0f11",
+          "surface-container": "#161a1c",
+          "surface-container-low": "#101416",
+          "surface-container-high": "#1c2023",
+          "surface-container-highest": "#222629",
+          "surface-bright": "#282d30",
+          "surface-variant": "#222629",
+          "surface-container-lowest": "#000000",
+          "on-surface": "#f8f9fc",
+          "on-surface-variant": "#a9abae",
+          "outline-variant": "#45484b",
+          outline: "#737678",
+        },
+        fontFamily: {
+          headline: ["Manrope"],
+          serif: ["DM Serif Display"],
+          body: ["Inter"],
+        },
+      },
+    },
+  };
+</script>
+<style>
+  * { box-sizing: border-box; }
+
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: #0c0f11;
+    color: #f8f9fc;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ─── CURSOR ─── */
+  * { cursor: none !important; }
+  #cursor {
+    width: 10px; height: 10px;
+    background: #aaffdc;
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9999;
+    transition: transform 0.15s ease, width 0.2s ease, height 0.2s ease, background 0.2s ease;
+    transform: translate(-50%, -50%);
+  }
+  #cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(170,255,220,0.4);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9998;
+    transition: transform 0.35s cubic-bezier(.25,.46,.45,.94), width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+    transform: translate(-50%, -50%);
+  }
+  body:hover #cursor { opacity: 1; }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; width: 100%;
+    z-index: 500;
+    background: rgba(12,15,17,0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(69,72,75,0.15);
+  }
+
+  /* ─── HERO ─── */
+  #hero {
+    height: 100vh;
+    position: relative;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #000;
+  }
+  #hero-bg {
+    position: absolute; inset: 0;
+    background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAT55RsqHyg1wq2v42BfKTyldsrugb1epHtPo1XFXicQ081kiKbeSIfjRkfH1LohmQSRQVrHB3lhEs_WzvpDgi4JqFYGydUPAbapp8kerqMeaQ1rfe-B-ZhDo9grw8uOLXnXoQjjYjXHpxV9IgLHvpDASnYPjjdKqyUGs8_f3PYqvWCghy8Rv7gVNeU5C3zOXxNxexUcHp6Ak8iEkyDZEIWxZTspZ6JZCx5HzHxnhRdGytsQoRXwktWRKWXyzL4_2ZqYA1uYH3SDqgu');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.45;
+    transform: scale(1.05);
+    transition: transform 8s ease-out;
+    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+  }
+  #hero-bg.loaded { transform: scale(1); }
+  #hero::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(12,15,17,0.95) 35%, transparent 80%);
+  }
+
+  /* ─── TEXT GLOW ─── */
+  .text-glow { text-shadow: 0 0 40px rgba(170,255,220,0.35); }
+
+  /* ─── MARQUEE ─── */
+  .marquee-track {
+    display: flex;
+    gap: 4rem;
+    animation: marquee 22s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ─── CARD HOVER ─── */
+  .work-card { transition: transform 0.4s cubic-bezier(.25,.46,.45,.94); }
+  .work-card:hover { transform: translateY(-6px); }
+  .work-card img { transition: transform 0.7s ease, filter 0.5s ease; }
+  .work-card:hover img { transform: scale(1.07); filter: grayscale(0%) brightness(1.05); }
+  .work-card .overlay { opacity: 0; transition: opacity 0.4s ease; }
+  .work-card:hover .overlay { opacity: 1; }
+
+  /* ─── SECTION FADE IN ─── */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ─── STAT COUNTER ─── */
+  .stat-num {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 7vw, 6rem);
+    color: #aaffdc;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  /* ─── PROCESS STEPS ─── */
+  .step-line {
+    position: absolute;
+    left: 19px; top: 48px;
+    width: 1px; bottom: -32px;
+    background: linear-gradient(to bottom, rgba(170,255,220,0.3), transparent);
+  }
+
+  /* ─── MASONRY ─── */
+  .masonry {
+    columns: 1;
+    column-gap: 1.5rem;
+  }
+  @media (min-width: 640px) { .masonry { columns: 2; } }
+  @media (min-width: 1024px) { .masonry { columns: 3; } }
+  .masonry-item { break-inside: avoid; margin-bottom: 1.5rem; }
+
+  /* ─── TESTIMONIAL ─── */
+  .testimonial-track {
+    display: flex;
+    gap: 2rem;
+    transition: transform 0.6s cubic-bezier(.25,.46,.45,.94);
+  }
+  .testimonial-card { flex: 0 0 calc(50% - 1rem); min-width: 340px; }
+
+  /* ─── FOOTER GRADIENT ─── */
+  .footer-glow {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 800px; height: 300px;
+    background: radial-gradient(ellipse, rgba(170,255,220,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0c0f11; }
+  ::-webkit-scrollbar-thumb { background: #aaffdc33; border-radius: 2px; }
+
+  /* ─── FILTER PILLS ─── */
+  .filter-pill {
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+  .filter-pill.active {
+    background: rgba(170,255,220,0.12);
+    color: #aaffdc;
+    border-color: rgba(170,255,220,0.4);
+  }
+
+  /* mobile nav toggle */
+  #mobile-menu {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+    background: rgba(12,15,17,0.97);
+    backdrop-filter: blur(20px);
+    position: fixed;
+    top: 64px; left: 0; right: 0;
+    padding: 2rem;
+    border-bottom: 1px solid rgba(69,72,75,0.2);
+    z-index: 499;
+  }
+  #mobile-menu.open { display: flex; }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #mobile-menu.open { animation: fadeSlideIn 0.2s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- ══════════════════════════════════════════
+     NAV
+══════════════════════════════════════════ -->
+<nav>
+  <div class="flex justify-between items-center px-6 md:px-10 py-4 max-w-screen-2xl mx-auto">
+    <a href="#hero" class="text-xl font-black tracking-tighter text-primary font-headline select-none">VISUALIZE</a>
+
+    <div class="hidden md:flex items-center gap-9 font-headline font-bold tracking-tight text-sm">
+      <a href="#work" class="text-on-surface-variant hover:text-primary transition-colors">Work</a>
+      <a href="#services" class="text-on-surface-variant hover:text-primary transition-colors">Services</a>
+      <a href="#process" class="text-on-surface-variant hover:text-primary transition-colors">Process</a>
+      <a href="#portfolio" class="text-on-surface-variant hover:text-primary transition-colors">Portfolio</a>
+      <a href="#contact" class="text-on-surface-variant hover:text-primary transition-colors">Contact</a>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <a href="#contact" class="hidden md:block bg-primary text-on-primary font-headline font-bold px-6 py-2.5 rounded text-sm hover:bg-primary-container active:scale-95 transition-all duration-200">
+        Get Started
+      </a>
+      <button id="menu-btn" class="md:hidden text-on-surface" onclick="toggleMenu()">
+        <span class="material-symbols-outlined" id="menu-icon">menu</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div id="mobile-menu">
+  <a href="#work" class="font-headline font-bold text-secondary hover:text-primary transition-colors text-lg" onclick="toggleMenu()">Work</a>
+  <a href="#services" class="font-headline font-bold text-secondary hover:text-primary transition-colors text-lg" onclick="toggleMenu()">Services</a>
+  <a href="#process" class="font-headline font-bold text-secondary hover:text-primary transition-colors text-lg" onclick="toggleMenu()">Process</a>
+  <a href="#portfolio" class="font-headline font-bold text-secondary hover:text-primary transition-colors text-lg" onclick="toggleMenu()">Portfolio</a>
+  <a href="#contact" class="font-headline font-bold text-secondary hover:text-primary transition-colors text-lg" onclick="toggleMenu()">Contact</a>
+  <a href="#contact" class="bg-primary text-on-primary font-headline font-bold px-6 py-3 rounded text-center mt-2 hover:bg-primary-container transition-all" onclick="toggleMenu()">Get Started</a>
+</div>
+
+<!-- ══════════════════════════════════════════
+     HERO
+══════════════════════════════════════════ -->
+<section id="hero">
+  <div id="hero-bg"></div>
+  <div class="relative z-10 px-8 md:px-20 max-w-5xl pt-20">
+    <span class="inline-block text-xs uppercase tracking-[0.25em] text-primary mb-6 font-medium font-body opacity-0" style="animation: fadeSlideIn 0.6s 0.3s ease forwards;">Digital Curation Studio</span>
+    <h1 class="font-headline font-extrabold tracking-tighter leading-[0.88] mb-8 text-on-surface" style="font-size: clamp(3.5rem, 10vw, 8.5rem); opacity: 0; animation: fadeSlideIn 0.7s 0.5s ease forwards;">
+      PERCEPTION <br/>
+      <span class="text-primary text-glow" style="font-family:'DM Serif Display',serif; font-style:italic;">Refined.</span>
+    </h1>
+    <p class="text-secondary text-lg max-w-md font-light leading-relaxed mb-10 opacity-0" style="animation: fadeSlideIn 0.7s 0.75s ease forwards;">
+      We bridge the gap between imagination and reality through high-fidelity 3D visualization — transforming complex engineering into visual poetry.
+    </p>
+    <div class="flex items-center gap-6 opacity-0" style="animation: fadeSlideIn 0.7s 0.95s ease forwards;">
+      <a href="#work" class="bg-primary text-on-primary font-headline font-bold px-8 py-4 rounded-lg flex items-center gap-3 hover:bg-primary-container transition-all group text-sm">
+        View Our Work
+        <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
+      </a>
+      <a href="#process" class="text-secondary font-headline font-bold hover:text-primary transition-colors flex items-center gap-2 text-sm">
+        Our Process
+        <span class="material-symbols-outlined text-base">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Scroll hint -->
+  <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 opacity-40" style="animation: fadeSlideIn 1s 1.3s ease forwards; opacity: 0;">
+    <span class="text-xs font-body tracking-[0.2em] uppercase text-on-surface-variant">Scroll</span>
+    <div style="width:1px; height:40px; background: linear-gradient(to bottom, rgba(170,255,220,0.5), transparent);"></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     MARQUEE STRIP
+══════════════════════════════════════════ -->
+<div class="py-5 border-y border-outline-variant/20 overflow-hidden bg-surface-container-low">
+  <div class="marquee-track">
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">3D Modeling</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Photorealistic Rendering</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Cinematic Animation</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Product Visualization</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Architectural Viz</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">CGI Direction</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">8K Resolution</span>
+    <span class="text-primary text-xs">✦</span>
+    <!-- duplicate for seamless loop -->
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">3D Modeling</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Photorealistic Rendering</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Cinematic Animation</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Product Visualization</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">Architectural Viz</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">CGI Direction</span>
+    <span class="text-primary text-xs">✦</span>
+    <span class="text-xs tracking-[0.3em] uppercase text-on-surface-variant font-body">8K Resolution</span>
+    <span class="text-primary text-xs">✦</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SELECTED WORK
+══════════════════════════════════════════ -->
+<section id="work" class="py-32 px-8 max-w-screen-2xl mx-auto">
+  <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-8 fade-up">
+    <div>
+      <span class="text-xs text-primary uppercase tracking-widest mb-3 block font-body">Archive 2024</span>
+      <h2 class="font-headline font-extrabold tracking-tighter text-on-surface leading-none" style="font-size: clamp(2.5rem, 6vw, 5rem);">Selected Work</h2>
+    </div>
+    <p class="max-w-sm text-on-surface-variant font-light leading-relaxed text-sm md:text-base">
+      Our curation process is selective. We partner with brands that demand the highest technical precision and aesthetic soul.
+    </p>
+  </div>
+
+  <!-- Bento Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-6 fade-up">
+    <!-- Large Feature -->
+    <div class="md:col-span-8 work-card rounded-xl overflow-hidden relative bg-surface-container-low" style="aspect-ratio:16/9;">
+      <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCq7w8oPBDg17YELQybRsqX0WpLZS-W5Mg3AwfJqtj3a3ktLCNAG0uaxQbOltGqPrqfUouxws0a4Kp0G49q8-X4ZNv_YU183YdxMu9jVgiO8ciXlVAQjh6irVofXSTcP5S4wSOithhIXuNLcYZOxNzRPM60_3ic5bcTFWCR5bRTIAYv5YecQOCTTF2VK3IuJrvCrdab5Qp8kSHunSwsMkKvZQfjZVdhqXOx86nZUSb0d6dNhXEnFFudC4JbfQGB-VP3XY2bXrOufc58"
+           alt="Architectural Interior" class="w-full h-full object-cover filter grayscale-[15%]"/>
+      <div class="overlay absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8">
+        <span class="text-primary text-xs font-bold uppercase tracking-widest mb-2 font-body">Automotive</span>
+        <h3 class="text-2xl md:text-3xl font-headline font-bold text-on-surface mb-3">Vantage EV Concept</h3>
+        <a href="#portfolio" class="inline-flex items-center text-primary text-sm font-bold gap-2 font-body">
+          View Case Study <span class="material-symbols-outlined text-sm">arrow_outward</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Side Stack -->
+    <div class="md:col-span-4 flex flex-col gap-6">
+      <div class="work-card rounded-xl overflow-hidden relative bg-surface-container-low flex-1" style="aspect-ratio:1/1;">
+        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuA20F4mKRQLF1qnqWYtIEBqW46rUoml0wN5dXwr3zec4640lU7xg5IW3VX9pFtW3McsPfTnq5l2Gf61lLQuHQvz3kwF2BVcWWpnEP4VYfi5R3QNxlf0PfJ7QuGfMsljWI7S6RjTfEb3cEQp_9LbTdhsTM0Vo2D7R5NTvksyjeFlXg0y8ckuoCDvWcAqvg62PmWf0o-j2BYER5-tX7THfMqCTYqRSs7XD7e45TVcdR-y33LdwxfSiYAt8xDaoRnGA7YCL1KKHZy6O9qu"
+             alt="Watch" class="w-full h-full object-cover filter grayscale-[15%]"/>
+        <div class="overlay absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-6">
+          <span class="text-primary text-xs font-bold uppercase tracking-widest mb-1 font-body">Luxury</span>
+          <h3 class="text-lg font-headline font-bold">Chronos Precision</h3>
+        </div>
+      </div>
+      <div class="work-card rounded-xl overflow-hidden relative bg-surface-container-low flex-1" style="aspect-ratio:1/1;">
+        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCycTolSmtvwlSe4yoih8UFPm0qrGY3vsVeLMFfNIbQgPQ4UumzJsTC7wgcinuzqKX7fIDZkQ15n9b2Loql-1fZMQJUDXfbAoifQMz6Vk_A9SA7FdHr6lvQDdSr8X88VTYxnKqtUubZbntV0ZzURmOn0UM7XWjBmtanUugbfHWtzUWjaKhd4l1dJSvn_Ek6OkP7YwnqQBQOL_VFP46CfFuVirgb785I1CkIGnoRA8W0IPtq-n9zolKx-6ejGmc-CE8QKAaMRsF1xToK"
+             alt="Abstract" class="w-full h-full object-cover filter grayscale-[15%]"/>
+        <div class="overlay absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-6">
+          <span class="text-primary text-xs font-bold uppercase tracking-widest mb-1 font-body">Art</span>
+          <h3 class="text-lg font-headline font-bold">Obsidian Flow</h3>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     STATS
+══════════════════════════════════════════ -->
+<div class="border-y border-outline-variant/20 py-20 px-8 bg-surface-container-low fade-up">
+  <div class="max-w-screen-2xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
+    <div>
+      <div class="stat-num" data-target="240">0</div>
+      <p class="text-on-surface-variant text-xs uppercase tracking-widest mt-2 font-body">Projects Delivered</p>
+    </div>
+    <div>
+      <div class="stat-num" data-target="98">0</div>
+      <p class="text-on-surface-variant text-xs uppercase tracking-widest mt-2 font-body">Client Satisfaction %</p>
+    </div>
+    <div>
+      <div class="stat-num" data-target="8">0</div>
+      <p class="text-on-surface-variant text-xs uppercase tracking-widest mt-2 font-body">Years of Craft</p>
+    </div>
+    <div>
+      <div class="stat-num" data-target="12">0</div>
+      <p class="text-on-surface-variant text-xs uppercase tracking-widest mt-2 font-body">Industry Awards</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SERVICES
+══════════════════════════════════════════ -->
+<section id="services" class="py-32 px-8">
+  <div class="max-w-screen-2xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-20 items-start">
+      <div class="fade-up">
+        <span class="text-xs text-primary uppercase tracking-widest mb-4 block font-body">What We Do</span>
+        <h2 class="font-headline font-extrabold tracking-tighter mb-16 text-on-surface leading-none" style="font-size: clamp(2.5rem, 5vw, 4.5rem);">
+          Expertise in the <br/>
+          <span style="font-family:'DM Serif Display',serif; font-style:italic; color:#669dff;">Invisible.</span>
+        </h2>
+
+        <div class="space-y-14">
+          <div class="flex gap-8 group">
+            <span class="font-headline text-4xl font-black text-primary opacity-25 group-hover:opacity-100 transition-opacity duration-300 select-none">01</span>
+            <div>
+              <h4 class="text-xl font-headline font-bold text-on-surface mb-3">3D Product Modeling</h4>
+              <p class="text-on-surface-variant leading-relaxed font-light text-sm">High-precision CAD-to-Viz translation. We handle complex geometry with manufacturing-level accuracy for products that don't exist yet.</p>
+            </div>
+          </div>
+          <div class="flex gap-8 group">
+            <span class="font-headline text-4xl font-black text-primary opacity-25 group-hover:opacity-100 transition-opacity duration-300 select-none">02</span>
+            <div>
+              <h4 class="text-xl font-headline font-bold text-on-surface mb-3">Photorealistic Rendering</h4>
+              <p class="text-on-surface-variant leading-relaxed font-light text-sm">Our signature lighting setups mimic world-class photography studios, creating renders indistinguishable from reality.</p>
+            </div>
+          </div>
+          <div class="flex gap-8 group">
+            <span class="font-headline text-4xl font-black text-primary opacity-25 group-hover:opacity-100 transition-opacity duration-300 select-none">03</span>
+            <div>
+              <h4 class="text-xl font-headline font-bold text-on-surface mb-3">Cinematic Animation</h4>
+              <p class="text-on-surface-variant leading-relaxed font-light text-sm">Breath-taking camera movement and physical simulations that tell a product story in motion.</p>
+            </div>
+          </div>
+          <div class="flex gap-8 group">
+            <span class="font-headline text-4xl font-black text-primary opacity-25 group-hover:opacity-100 transition-opacity duration-300 select-none">04</span>
+            <div>
+              <h4 class="text-xl font-headline font-bold text-on-surface mb-3">Architectural Visualization</h4>
+              <p class="text-on-surface-variant leading-relaxed font-light text-sm">Spaces that don't yet exist, rendered with the warmth and precision of architectural photography at its finest.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky image panel -->
+      <div class="relative fade-up" style="transition-delay:0.2s;">
+        <div class="sticky top-28">
+          <div class="rounded-xl overflow-hidden shadow-2xl shadow-black/60" style="aspect-ratio:4/5;">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTsCCfvyh293KdZVQxsRuykQ5ltefw9SvySqeLog4zmSJVzGQYByceALKpe5Q43H_FOec7TLv5f5BIzZG7bYazsqAzNnUjQ1OXSPgFRSz6c0nfVgxyNVXYVkLURJFXx-1QBQqhZT1MC8ZdeYZtVoPfydt51aET10fCf9phefQYsdz_ICA97E7rY66dbe_pfU-l1VLq647vsano13uneJH9kdTY55obfZivGwhx2rMjTyo_ghXvBwTeDRbq"
+                 alt="Studio" class="w-full h-full object-cover"/>
+          </div>
+          <!-- Badge -->
+          <div class="absolute -bottom-6 -left-6 p-5 bg-surface-container-highest/90 backdrop-blur-md rounded-xl border border-outline-variant/20 shadow-xl">
+            <div class="flex items-center gap-4">
+              <div class="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined text-lg">shutter_speed</span>
+              </div>
+              <div>
+                <p class="text-xs font-headline font-bold text-on-surface uppercase tracking-wide">Studio Standard</p>
+                <p class="text-xs text-on-surface-variant mt-0.5">8K Native Resolution Rendering</p>
+              </div>
+            </div>
+          </div>
+          <!-- Decoration ring -->
+          <div class="absolute -top-8 -right-8 w-32 h-32 border border-primary/15 rounded-full blur-xl -z-10"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     PROCESS
+══════════════════════════════════════════ -->
+<section id="process" class="py-32 px-8 bg-surface-container-low border-y border-outline-variant/20">
+  <div class="max-w-screen-2xl mx-auto">
+    <div class="text-center mb-20 fade-up">
+      <span class="text-xs text-primary uppercase tracking-widest mb-4 block font-body">How We Work</span>
+      <h2 class="font-headline font-extrabold tracking-tighter text-on-surface" style="font-size: clamp(2.5rem, 5vw, 4.5rem);">From Brief to <span class="text-primary text-glow">Masterpiece</span></h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 fade-up">
+      <!-- Step 1 -->
+      <div class="p-8 rounded-xl bg-surface-container border border-outline-variant/10 hover:border-primary/30 transition-colors group">
+        <div class="w-10 h-10 rounded-full border border-primary/30 flex items-center justify-center text-primary mb-6 text-sm font-headline font-bold">01</div>
+        <h4 class="font-headline font-bold text-lg mb-3">Discovery</h4>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-light">Deep dive into your product, brand language, and campaign goals. We align before we create.</p>
+      </div>
+      <!-- Step 2 -->
+      <div class="p-8 rounded-xl bg-surface-container border border-outline-variant/10 hover:border-primary/30 transition-colors group" style="transition-delay:0.1s;">
+        <div class="w-10 h-10 rounded-full border border-primary/30 flex items-center justify-center text-primary mb-6 text-sm font-headline font-bold">02</div>
+        <h4 class="font-headline font-bold text-lg mb-3">Concept</h4>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-light">Moodboards, lighting references, and camera blocking. You approve the vision before a single polygon is modeled.</p>
+      </div>
+      <!-- Step 3 -->
+      <div class="p-8 rounded-xl bg-surface-container border border-outline-variant/10 hover:border-primary/30 transition-colors group" style="transition-delay:0.2s;">
+        <div class="w-10 h-10 rounded-full border border-primary/30 flex items-center justify-center text-primary mb-6 text-sm font-headline font-bold">03</div>
+        <h4 class="font-headline font-bold text-lg mb-3">Production</h4>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-light">Our artists work in Houdini, Blender, and Cinema 4D to construct and render your world with obsessive precision.</p>
+      </div>
+      <!-- Step 4 -->
+      <div class="p-8 rounded-xl bg-surface-container border border-outline-variant/10 hover:border-primary/30 transition-colors group" style="transition-delay:0.3s;">
+        <div class="w-10 h-10 rounded-full border border-primary/30 flex items-center justify-center text-primary mb-6 text-sm font-headline font-bold">04</div>
+        <h4 class="font-headline font-bold text-lg mb-3">Delivery</h4>
+        <p class="text-on-surface-variant text-sm leading-relaxed font-light">Final renders in every format you need — print, digital, motion — with revision rounds included.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     PORTFOLIO GALLERY
+══════════════════════════════════════════ -->
+<section id="portfolio" class="py-32 px-8">
+  <div class="max-w-screen-2xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-8 fade-up">
+      <div>
+        <span class="text-xs text-primary uppercase tracking-widest mb-3 block font-body">Portfolio Vol. 04</span>
+        <h2 class="font-headline font-extrabold tracking-tighter text-on-surface leading-none" style="font-size: clamp(2rem, 5vw, 4rem);">
+          Light & <span style="font-family:'DM Serif Display',serif;font-style:italic;color:#aaffdc;">Geometry</span>
+        </h2>
+      </div>
+      <!-- Filter pills -->
+      <div class="flex flex-wrap gap-3" id="filters">
+        <button class="filter-pill active px-5 py-2 rounded-full bg-surface-container-highest text-sm font-body border border-transparent" data-filter="all">All Works</button>
+        <button class="filter-pill px-5 py-2 rounded-full bg-surface-container-low text-secondary text-sm font-body border border-transparent hover:border-outline-variant/40" data-filter="technology">Technology</button>
+        <button class="filter-pill px-5 py-2 rounded-full bg-surface-container-low text-secondary text-sm font-body border border-transparent hover:border-outline-variant/40" data-filter="furniture">Furniture</button>
+        <button class="filter-pill px-5 py-2 rounded-full bg-surface-container-low text-secondary text-sm font-body border border-transparent hover:border-outline-variant/40" data-filter="luxury">Luxury Goods</button>
+      </div>
+    </div>
+
+    <div class="masonry fade-up" id="gallery">
+      <!-- Item 1 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="technology">
+        <div class="relative overflow-hidden" style="aspect-ratio:3/4;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGWyS4geXNk854-d8czkcD3Wo_ppVVVGL__TuTQY5FV5ED0wQ54uWoCmKiVOD_vVqClIZg_oq14CPMf_T4kEjCmyGyBjRZ90XvFS7YxwyjPLixehA7yliLuNS5_pCIxqmHo_qiWcqawWsRQAgDzVYiexs4qmwZQqGLT1cSHEfL73V7Krcu4j6lXmWiL7tngGU03FsKZKesnxEKT-AkAPkUCAb_HL5Giva64y2ZICl7GvmZ6LS90hB34XSnSJrX4l5ISzgFDP8nrDmp"
+               alt="Neural Core Pro" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Technology</span>
+            <h3 class="font-headline font-bold text-lg mb-3">Neural Core Pro</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 2 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="furniture">
+        <div class="relative overflow-hidden" style="aspect-ratio:1/1;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPHckhIOrEfeM6IhyXhYV0f3yYoDFQzF1L7wAx4wduaE9bMpkwJEeRZUDA9p0jo93Wey25ZMnrUCcKB7H4jwmTnrDmHq6OYeW2IAlP-HW3k0RO8YcmOpZXjVmhJALRwf4dn9qIW_GjQD6OSKyyZd_CfABK2fWqPFcD4zv02hYCaqGwa_4F82ydnAHy0rxKB_RheVC2GdFnjZIcMwXkuqBUnoDQXEqQOv_9m3s8oZ8StPFfL7QMsGbh_k3DoPwB986pbbvT32EHTmHd"
+               alt="Aero Lounge" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Furniture</span>
+            <h3 class="font-headline font-bold text-lg mb-3">The Aero Lounge</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 3 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="luxury">
+        <div class="relative overflow-hidden" style="aspect-ratio:4/5;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqAXdEYXAHUE5Xvc1zBdZqDe8bm7kz0DbQZxi20XGFY6prf-5JvCxLWYf1zy8VjXkZDvsF1Td93fLDZD4Z8OcXz2WqVwC8hqzx-2KCoT541Lmm3uTS4EGqmOX6rYyexL9G1VXwrhOTacK685vFDcaveU-XocmoDqYG-G7EhyKPLNLZc_SFsezYNxtCp886-8FSz7x0qgW7f9vJ5-zVUfp2H5uRRzNZ4jAksY_y44YZV9RsdgPzJLgFhFVEghLWqQTnkI2Wc1cprC_x"
+               alt="Chronos VIII" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Luxury Goods</span>
+            <h3 class="font-headline font-bold text-lg mb-3">Chronos VIII</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 4 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="technology">
+        <div class="relative overflow-hidden" style="aspect-ratio:16/9;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqe7x56hwZWt3Xn5qQQLEtkNVCJl8Tl3kBIXVW3JA4KmrBvWTM1JmsIRyZB29tTP1oAIg6tuD8_Zis_DolKh7LZIg5Ol0yagwBYZt55fhcUx3NBjyprh3NvYh6ePJL_TNz6xfwQCb2qtfXojNrcc1OgIFp8pKmULsEydhH0mS12GGXtMh7Totutmt6s1J9CbAtL56NrQgDW3a68FNtF6tRkUWcmowqk3MkCv1KC4CdfCjpKPIXZ7_Znqz-3IhFFRdrHrNAa7fLNuW9"
+               alt="Volt Station" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Technology</span>
+            <h3 class="font-headline font-bold text-lg mb-3">Volt Station Elite</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 5 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="furniture">
+        <div class="relative overflow-hidden" style="aspect-ratio:3/4;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWaL2X_0lCBwFU8P2bLZb_e0ALNHicw-2LHWAVZxMsXU1O2fcp_1ku8m8XJRGkiT2OOFPUu7JXTcDw6eePqUcQ_yN33zoJJQQSsanXSYv8GJIIRhckHzfol1yOLyDrhFbzuoMcBan6W8aSevD2FN0w_kT1Fgp3UtBD2zF72Gx99VD8AKpjQdlgTF2sf_iyd0tqYbVazjzWISaR_LjlI3EKyt_d1oQJCdqwxeB_6rh3HfIkasf66DMXOIYjO2978bUXougPmPBfXtSC"
+               alt="Orbital Light" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Furniture</span>
+            <h3 class="font-headline font-bold text-lg mb-3">Orbital Light Series</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item 6 -->
+      <div class="masonry-item work-card rounded-xl overflow-hidden bg-surface-container-low" data-category="luxury">
+        <div class="relative overflow-hidden" style="aspect-ratio:1/1;">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsAtMeaGPPelTnR4AW9jMBFP3VJHORa7ijbtJCJF_wdaD89L4aj9ER8DYSo6a6pWj7Rrq75aGHTWDnPB-e2N7ejicTkgj7eUalMF92Edf56Ln5COvXFOpYYBsonATNZJqrrxArLztpfpM85XqfeIA9C13iHX52MLqbv--610oft5yInANP4PvQwKqSc19ABFC0q8jhVrVD1-ojbKQB9uihAu7F4zyLS-RGUktFXHuEqtFOTQtjid6YU_KT8hW4r2-59hFb577ebCf5"
+               alt="Essence No.9" class="w-full h-full object-cover"/>
+          <div class="overlay absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-6">
+            <span class="text-primary text-[10px] uppercase tracking-[0.2em] mb-1 font-body">Luxury Goods</span>
+            <h3 class="font-headline font-bold text-lg mb-3">Essence No. 9</h3>
+            <a href="#" class="inline-flex items-center text-primary text-xs font-bold gap-1 font-body">View Case Study <span class="material-symbols-outlined text-xs">arrow_outward</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     TESTIMONIALS
+══════════════════════════════════════════ -->
+<section class="py-32 px-8 bg-surface-container-low border-y border-outline-variant/20 overflow-hidden">
+  <div class="max-w-screen-2xl mx-auto">
+    <div class="flex items-end justify-between mb-14 fade-up">
+      <div>
+        <span class="text-xs text-primary uppercase tracking-widest mb-3 block font-body">Client Words</span>
+        <h2 class="font-headline font-extrabold tracking-tighter text-on-surface" style="font-size: clamp(2rem, 4vw, 3.5rem);">What they say</h2>
+      </div>
+      <div class="hidden md:flex gap-3">
+        <button id="prev-btn" class="w-12 h-12 rounded-full border border-outline-variant/30 flex items-center justify-center text-secondary hover:border-primary/40 hover:text-primary transition-all">
+          <span class="material-symbols-outlined text-sm">arrow_back</span>
+        </button>
+        <button id="next-btn" class="w-12 h-12 rounded-full border border-outline-variant/30 flex items-center justify-center text-secondary hover:border-primary/40 hover:text-primary transition-all">
+          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-hidden">
+      <div class="testimonial-track" id="testimonial-track">
+        <div class="testimonial-card p-8 rounded-xl bg-surface-container border border-outline-variant/10">
+          <div class="flex items-center gap-1 mb-6">
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+          </div>
+          <p class="text-secondary text-base leading-relaxed font-light mb-8" style="font-family:'DM Serif Display',serif; font-size:1.15rem; line-height:1.7;">
+            "The renders were so photorealistic, our clients thought we'd shot with a studio photographer. Visualize completely transformed our product launch."
+          </p>
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-headline font-bold text-sm">MK</div>
+            <div>
+              <p class="text-on-surface font-headline font-bold text-sm">Maya Krishnamurthy</p>
+              <p class="text-on-surface-variant text-xs font-body">Creative Director, Novara Watches</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card p-8 rounded-xl bg-surface-container border border-outline-variant/10">
+          <div class="flex items-center gap-1 mb-6">
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+          </div>
+          <p class="text-secondary text-base leading-relaxed font-light mb-8" style="font-family:'DM Serif Display',serif; font-size:1.15rem; line-height:1.7;">
+            "We needed to visualize an EV concept six months before production. Visualize delivered imagery that made investors believe the car already existed."
+          </p>
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-full bg-tertiary/20 flex items-center justify-center text-tertiary font-headline font-bold text-sm">JR</div>
+            <div>
+              <p class="text-on-surface font-headline font-bold text-sm">Jonas Reiner</p>
+              <p class="text-on-surface-variant text-xs font-body">VP Design, Voltara Mobility</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="testimonial-card p-8 rounded-xl bg-surface-container border border-outline-variant/10">
+          <div class="flex items-center gap-1 mb-6">
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+            <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings:'FILL' 1,'wght' 400;">star</span>
+          </div>
+          <p class="text-secondary text-base leading-relaxed font-light mb-8" style="font-family:'DM Serif Display',serif; font-size:1.15rem; line-height:1.7;">
+            "Their process is meticulous and collaborative. We had final 8K renders that required zero post-processing. Unbelievable team."
+          </p>
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-headline font-bold text-sm">SL</div>
+            <div>
+              <p class="text-on-surface font-headline font-bold text-sm">Selin Aytas</p>
+              <p class="text-on-surface-variant text-xs font-body">Brand Lead, Lumeno Interiors</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     CTA
+══════════════════════════════════════════ -->
+<section id="contact" class="py-40 text-center px-8 relative overflow-hidden">
+  <div class="absolute inset-0 -z-10 pointer-events-none">
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:700px;height:700px;background:radial-gradient(ellipse,rgba(170,255,220,0.07) 0%,transparent 70%);"></div>
+  </div>
+  <div class="max-w-4xl mx-auto fade-up">
+    <span class="text-xs text-primary uppercase tracking-widest mb-6 block font-body">Ready?</span>
+    <h2 class="font-headline font-extrabold tracking-tighter text-on-surface mb-8" style="font-size: clamp(3rem, 8vw, 7rem); line-height: 0.9;">
+      Start Your <br/>
+      <span style="font-family:'DM Serif Display',serif;font-style:italic;color:#aaffdc;" class="text-glow">Transformation.</span>
+    </h2>
+    <p class="text-on-surface-variant text-lg mb-14 max-w-xl mx-auto font-light leading-relaxed">
+      Ready to elevate your product's visual presence? Let's curate a vision that sets your brand apart from the noise.
+    </p>
+    <div class="flex flex-col sm:flex-row justify-center items-center gap-5">
+      <a href="mailto:hello@visualizestudio.com" class="w-full sm:w-auto px-12 py-5 bg-primary text-on-primary font-headline font-bold rounded-lg shadow-lg shadow-primary/15 hover:bg-primary-container hover:-translate-y-1 active:scale-95 transition-all duration-200 text-sm">
+        Request a Quote
+      </a>
+      <a href="#portfolio" class="w-full sm:w-auto px-12 py-5 bg-surface-variant text-secondary font-headline font-bold rounded-lg hover:bg-surface-bright active:scale-95 transition-all duration-200 text-sm">
+        View Portfolio
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════ -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant/15 px-8 py-16 relative overflow-hidden">
+  <div class="footer-glow"></div>
+  <div class="max-w-screen-2xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+      <div class="md:col-span-2">
+        <div class="text-2xl font-black tracking-tighter text-primary font-headline mb-4">VISUALIZE</div>
+        <p class="text-on-surface-variant text-sm font-light leading-relaxed max-w-xs">
+          High-fidelity 3D visualization and digital curation studio. We make products unforgettable before they exist.
+        </p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-widest text-outline mb-5 font-body">Navigation</p>
+        <div class="flex flex-col gap-3">
+          <a href="#work" class="text-on-surface-variant hover:text-primary transition-colors text-sm font-body">Work</a>
+          <a href="#services" class="text-on-surface-variant hover:text-primary transition-colors text-sm font-body">Services</a>
+          <a href="#process" class="text-on-surface-variant hover:text-primary transition-colors text-sm font-body">Process</a>
+          <a href="#portfolio" class="text-on-surface-variant hover:text-primary transition-colors text-sm font-body">Portfolio</a>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-widest text-outline mb-5 font-body">Connect</p>
+        <div class="flex flex-col gap-3">
+          <a href="#" class="text-tertiary hover:text-primary transition-colors text-sm font-body">Instagram</a>
+          <a href="#" class="text-tertiary hover:text-primary transition-colors text-sm font-body">LinkedIn</a>
+          <a href="#" class="text-tertiary hover:text-primary transition-colors text-sm font-body">Twitter / X</a>
+          <a href="mailto:hello@visualizestudio.com" class="text-tertiary hover:text-primary transition-colors text-sm font-body">hello@visualizestudio.com</a>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-outline-variant/15 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-on-surface-variant text-xs font-body">© 2024 Visualize Studio. High-Fidelity Digital Curation.</p>
+      <p class="text-outline text-xs font-body">Privacy Policy · Terms of Use</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ─── CURSOR ───
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.transform = `translate(${mx}px,${my}px) translate(-50%,-50%)`; });
+  (function animateRing() {
+    rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+    ring.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+    requestAnimationFrame(animateRing);
+  })();
+  document.querySelectorAll('a,button').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.width='14px'; cursor.style.height='14px'; ring.style.width='56px'; ring.style.height='56px'; ring.style.borderColor='rgba(170,255,220,0.6)'; });
+    el.addEventListener('mouseleave', () => { cursor.style.width='10px'; cursor.style.height='10px'; ring.style.width='36px'; ring.style.height='36px'; ring.style.borderColor='rgba(170,255,220,0.4)'; });
+  });
+
+  // ─── HERO BG PARALLAX ───
+  const heroBg = document.getElementById('hero-bg');
+  window.addEventListener('load', () => heroBg.classList.add('loaded'));
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    heroBg.style.transform = `translateY(${y * 0.3}px) scale(1)`;
+  });
+
+  // ─── SCROLL FADE IN ───
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // ─── COUNTER ANIMATION ───
+  const statObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = +el.dataset.target;
+      let cur = 0;
+      const dur = 1800;
+      const step = target / (dur / 16);
+      const tick = () => {
+        cur = Math.min(cur + step, target);
+        el.textContent = Math.floor(cur) + (el.nextElementSibling?.textContent.includes('%') ? '' : '');
+        if (cur < target) requestAnimationFrame(tick);
+        else el.textContent = target;
+      };
+      tick();
+      statObserver.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.stat-num').forEach(el => statObserver.observe(el));
+
+  // ─── PORTFOLIO FILTER ───
+  const pills = document.querySelectorAll('.filter-pill');
+  const items = document.querySelectorAll('#gallery .masonry-item');
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      pills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      const filter = pill.dataset.filter;
+      items.forEach(item => {
+        const show = filter === 'all' || item.dataset.category === filter;
+        item.style.opacity = show ? '1' : '0.2';
+        item.style.transform = show ? 'scale(1)' : 'scale(0.97)';
+        item.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+      });
+    });
+  });
+
+  // ─── TESTIMONIAL SLIDER ───
+  const track = document.getElementById('testimonial-track');
+  const cards = track.querySelectorAll('.testimonial-card');
+  let tIndex = 0;
+  const maxIndex = cards.length - 2;
+  function slideTo(i) {
+    tIndex = Math.max(0, Math.min(i, maxIndex));
+    const cardW = cards[0].offsetWidth + 32;
+    track.style.transform = `translateX(-${tIndex * cardW}px)`;
+  }
+  document.getElementById('next-btn').addEventListener('click', () => slideTo(tIndex + 1));
+  document.getElementById('prev-btn').addEventListener('click', () => slideTo(tIndex - 1));
+
+  // ─── MOBILE MENU ───
+  function toggleMenu() {
+    const menu = document.getElementById('mobile-menu');
+    const icon = document.getElementById('menu-icon');
+    const isOpen = menu.classList.toggle('open');
+    icon.textContent = isOpen ? 'close' : 'menu';
+  }
+
+  // ─── ACTIVE NAV LINK ON SCROLL ───
+  const sections = document.querySelectorAll('section[id], div[id]');
+  const navLinks = document.querySelectorAll('nav a[href^="#"]');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) current = s.id; });
+    navLinks.forEach(a => {
+      a.classList.toggle('text-primary', a.getAttribute('href') === '#' + current);
+      a.classList.toggle('text-on-surface-variant', a.getAttribute('href') !== '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
